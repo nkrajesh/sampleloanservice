@@ -1,0 +1,1 @@
+INSERT INTO lookup_type values (100, 'GOVID','government issue id(ssn/itin)');

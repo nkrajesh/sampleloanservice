@@ -1,0 +1,34 @@
+{
+  "firstName": "raj",
+  "lastName": "nat0920",
+  "middleName": "",
+  "email": "weqr@tst.com",
+  "ssnOrItin": "354-44-2343",
+  "phoneNumber": "777-898-1999",
+  "physicalAddress": {
+    "addressLine1": "1234 JohnDoe Ct",
+    "city": "Cumming",
+    "state": "GA",
+    "zipCode": "30040",
+    "addressType": "PHYSICAL"
+  },
+  "mailingAddress": {
+    "addressLine1": "1234 JohnDoe Ct",
+    "city": "Cumming",
+    "state": "GA",
+    "zipCode": "30040",
+    "addressType": "MAILING"
+  },
+  "dateOfBirth": [
+    1974,
+    7,
+    8
+  ],
+  "education": "MASTERS",
+  "employmentStatus": "FULLTIME",
+  "annualIncome": 333333.0,
+  "emailConsent": true,
+  "textConsent": true,
+  "submittedUserId": null,
+  "mailingSameAsPhysical": true
+}

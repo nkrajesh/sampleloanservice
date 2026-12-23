@@ -1,0 +1,11 @@
+# docker run -it -p 8080:8080 -e DBURL=jdbc:postgresql://host.docker.internal:5432/rajdb sampleboot3
+# docker run -it -p 8080:8080 -e DBUSERNAME:postgres -e DBPWD=Pa$word1 -e DBURL=jdbc:postgresql://host.docker.internal:5432/rajdb sampleboot3
+spring:
+  application:
+    name: demo
+  datasource:
+    url: ${DBURL:jdbc:postgresql://host.docker.internal:5432/rajdb}
+    username: ${DBUSERNAME:postgres}
+    password: ${DBPWD:Pa$word1}
+  jpa:
+    generate-ddl: false

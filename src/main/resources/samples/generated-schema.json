@@ -1,0 +1,98 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "$id": "https://vanigaranya.com/json",
+    "title": "UserRegistrationSchema",
+    "type": "object",
+    "required": [
+        "firstName",
+        "lastName",
+        "email",
+        "ssnOrItin",
+        "phoneNumber",
+        "physicalAddress",
+        "dateOfBirth",
+        "education",
+        "employmentStatus",
+        "annualIncome",
+        "emailConsent",
+        "textConsent",
+        "mailingSameAsPhysical"
+    ],
+    "properties": {
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "middleName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "ssnOrItin": {
+            "type": "string",
+            "pattern": "^\\d{3}-\\d{2}-\\d{4}$"
+        },
+        "phoneNumber": {
+            "type": "string",
+            "pattern": "^\\d{3}-\\d{3}-\\d{4}$"
+        },
+        "physicalAddress": { "$ref": "#/definitions/address" },
+        "mailingAddress": { "$ref": "#/definitions/address" },
+        "dateOfBirth": {
+            "type": "string",
+            "format": "date",
+            "description": "ISO 8601 date string, e.g., 1974-07-08"
+        },
+        "education": { "type": "string",
+            "enum": [
+                "MASTERS", "BACHELORS_DEGREE", "ASSOCIATE_DEGREE","DOCTORATE", "HIGH_SCHOOL", "OTHER"
+            ]
+        },
+        "employmentStatus": { "type": "string",
+            "enum": ["FULL_TIME", "PART_TIME", "UNEMPLOYED", "RETIRED", "STUDENT"]
+        },
+        "annualIncome": { "type": "number",
+            "minimum": 0,
+            "maximum": 999999999
+        },
+        "emailConsent": { "type": "boolean",
+            "default": true
+        },
+        "textConsent": { "type": "boolean",
+            "default": true
+        },
+        "submittedUserId": { "type": ["null", "string", "integer"] },
+        "mailingSameAsPhysical": { "type": "boolean" }
+    },
+    "if": {
+        "properties": {
+            "mailingSameAsPhysical": { "const": false }
+        },
+        "then": {
+            "required": ["mailingAddress"]
+        },
+        "else": {
+            "properties": {
+                "mailingAddress": { "not": {} }
+            }
+        }
+    },
+    "definitions": {
+        "address": {
+            "type": "object",
+            "required": ["addressLine1", "city", "state", "zipCode", "addressType"],
+            "properties": {
+                "addressLine1": { "type": "string" },
+                "city": { "type": "string" },
+                "state": { "type": "string",
+                    "enum": [
+                        "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA",
+                        "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD",
+                        "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ",
+                        "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC",
+                        "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY"
+                    ]
+                },
+                "zipCode": { "type": "string", "pattern": "^\\d{5}$" },
+                "addressType": { "type": "string",
+                    "enum": ["PHYSICAL", "MAILING"]
+                }
+            }
+        }
+    }
+}
