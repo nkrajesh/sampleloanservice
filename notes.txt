@@ -1,0 +1,174 @@
+to get cluster info
+
+kubectl cluster-info
+kubectl config set-context --current --namespace=raj-ns
+kubectl get pods
+kubectl get pods -o wide
+kubectl describe pods -o json/yaml
+kubectl get services
+kubectl get replicationcontrollers
+
+to run a image in kubernetes
+----------------------------
+kubectl run samplek8s --image=nkrajesh5530/samplek8s --port=8888 --generator=run/v1
+kubectl expose rc samplek8s --type=LoadBalancer --name samplek8s-http
+
+kubectl run samplediscovery --image=nkrajesh5530/samplediscovery --port=9091 --generator=run/v1
+kubectl expose rc samplediscovery --type=LoadBalancer --name samplediscovery-http
+
+kubectl run sampleconfigserver --image=nkrajesh5530/sampleconfigserver --port=9099 --generator=run/v1
+kubectl expose rc sampleconfigserver --type=LoadBalancer --name sampleconfigserver-http
+
+kubectl run mongosample --image=nkrajesh5530/mongosample --port=8082 --generator=run/v1
+kubectl expose rc mongosample --type=LoadBalancer --name mongosample-http
+
+kubectl expose rc samplemvc --type=LoadBalancer --name samplemvc-http
+kubectl expose rc samplegateway --type=LoadBalancer --name samplegateway-http
+
+docker image tag samplecloudconfig nkrajesh5530/samplecloudconfig
+docker image tag mongosample nkrajesh5530/mongosample
+docker image tag samplemvc nkrajesh5530/samplemvc
+docker image tag samplegateway nkrajesh5530/samplegateway
+
+docker image push nkrajesh5530/samplecloudconfig
+docker image push nkrajesh5530/mongosample
+docker image push nkrajesh5530/samplemvc
+docker image push nkrajesh5530/samplegateway
+
+docker image tag samplecloudconfig localhost:5000/samplecloudconfig
+docker image tag mongosample localhost:5000/mongosample
+docker image tag samplemvc localhost:5000/samplemvc
+docker image tag samplegateway localhost:5000/samplegateway
+
+docker image push localhost:5000/samplecloudconfig
+docker image push localhost:5000/mongosample
+docker image push localhost:5000/samplemvc
+docker image push localhost:5000/samplegateway
+
+
+--steps to create private registry-----
+docker run -d -p 5000:5000 --restart=always --name registry registry:2
+mkdir auth
+----------
+https://docs.docker.com/registry/deploying/
+docker run --entrypoint htpasswd  httpd:2 -Bbn testuser testpassword > ./htpasswd
+docker tag samplemvc localhost:5000/my-samplemvc
+docker push localhost:5000/my-samplemvc
+docker run -d -p 5000:5000 --restart=always --name registry -v C:/RajPersonal/dockerregistry/auth:/auth -v C:/RajPersonal/dockerregistry/registry:/var/lib/registry -e "REGISTRY_AUTH=htpasswd" -e "REGISTRY_AUTH_HTPASSWD_REALM=Registry Realm" -e REGISTRY_AUTH_HTPASSWD_PATH=/auth/htpasswd registry:2
+
+to list images in local registry
+http://localhost:5000/v2/mysimpleapp/tags/list
+http://localhost:5000/v2/_catalog
+
+docker build -t simpleapp .
+docker push localhost:5000/mysimpleapp
+docker login localhost:5000
+just using this will gie you token.. which u use it to create secrt which can be used in servie to pull image
+aws ecr get-login-password --region us-east-1
+--------------------------
+aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin <account.id>.dkr.ecr.us-east-1.amazonaws.com
+docker tag mysimpleapp:latest 838737225963.dkr.ecr.us-east-1.amazonaws.com/mysimpleapp:latest
+docker push 838737225963.dkr.ecr.us-east-1.amazonaws.com/mysimpleapp:latest
+docker tag mysimpleapp:latest <account.id>.dkr.ecr.us-east-1.amazonaws.com/simpleapp:latest
+docker tag simpleapp:latest <account.id>.dkr.ecr.us-east-1.amazonaws.com/rajrepo:latest
+docker push <account.id>.dkr.ecr.us-east-1.amazonaws.com/rajrepo:latest
+docker push <account.id>.dkr.ecr.us-east-1.amazonaws.com/mysimpleapp:latest
+
+--for spring book eks----
+https://towardsaws.com/spring-boot-app-on-eks-from-scratch-8c173737f1a
+docker build -t rajsampleeksapp .
+docker tag rajsampleeksapp localhost:5000/rajsampleeksapp
+docker push localhost:5000/rajsampleeksapp
+kubectl create secret docker-registry regcred --docker-server=localhost:5000 --docker-username=testuser --docker-password=testpassword --docker-email=nkrajesh@hotmail.com
+
+
+
+
+
+create replicationcontroller samplek8s also 1 pod
+
+to expose service
+-----------------
+kubectl expose rc kubia --type=LoadBalancer --name kubia-http
+
+to scale replica count
+----------------------
+kubectl scale rc samplek8s --replicas=3
+
+create pods
+-----------
+kubectl create -f create-pod.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+name: kubia-manual
+spec:
+containers:
+- image: luksa/kubia
+name: kubia
+ports:
+- containerPort: 8080
+protocol: TCP
+
+to see logs
+-----------
+kubectl logs kubia-manual
+
+forwarding a local network port to a port in the pod
+---------------------------------------------------
+kubectl port-forward kubia-manual 8888:8080
+
+create pod with labels
+----------------------
+kubectl create -f create-pod-labels.yaml
+
+showing pod labels
+--------------------
+kubectl get pods --show-labels
+
+adding label to pod
+------------------
+kubectl label po samplek8s-manual anotherlabel=value
+pod/samplek8s-manual labeled
+
+overriding pod values
+---------------------
+kubectl label po samplek8s-manual anotherlabel=overriddenvalue --overwrite
+
+filtering by leabls
+-------------------
+kubectl get po -l env=prod
+And those that don t have the env label:
+$ kubectl get po -l '!env'
+
+scheduleing only to certain nodes
+--------------------------------
+to spec element add nodeselector
+
+namespaces
+----------
+group resources at high level
+
+to get namespaces
+-----------------
+kubectl get ns
+
+to get pods in some namespace
+-----------------------------
+kubectl get pods --namespace default
+
+to create namespace
+------------------
+kubectl create namespace raj-ns
+
+to create resource in namespace
+-------------------------------
+kubectl create -f create-pod-labels.yaml -n raj-ns
+
+kubectl create configmap mongo-config --from-env-file=mongodb.properties
+kubectl create secret generic mongo-secret --from-env-file=mongosecret.properties
+
+kubectl create secret docker-registry regcred --docker-server=localhost:5000 --docker-username=testuser --docker-password=testpassword --docker-email=nkrajesh@hotmail.com
+
+----
+
