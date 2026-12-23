@@ -23,6 +23,18 @@ public class LookupService {
         this.lookupTypeRepository = lookupTypeRepository;
     }
 
+    public List<LookupValue> findByLookupValue(String lookUpvalue) {
+        if (lookUpvalue == null || lookUpvalue.trim().isEmpty()) {
+            throw new NotValidValueException("Lookup value must not be null or empty");
+        }
+
+        List<LookupValue> lookupValues = lookupValueRepository.findLookupValueByLookupValue(lookUpvalue);
+        if (lookupValues == null || lookupValues.isEmpty()) {
+            throw new ResourceNotFoundException("No lookup values found for " + lookUpvalue);
+        }
+        return lookupValues;
+    }
+
     public List<LookupValue> findByLookuptype(String lookUptype) {
         if (lookUptype == null || lookUptype.trim().isEmpty()) {
             throw new NotValidValueException("Lookup type must not be null or empty");

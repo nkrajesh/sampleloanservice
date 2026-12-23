@@ -2,7 +2,6 @@ package com.vanigaranaya.loanservice.controller;
 
 import com.vanigaranaya.loanservice.dto.ApplicationRequest;
 import com.vanigaranaya.loanservice.service.CardApplicationService;
-import com.vanigaranaya.loanservice.service.TestConsumerSeek;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,12 +18,12 @@ public class CardController {
     private static final Logger logger = LoggerFactory.getLogger(CardController.class);
 
     private final CardApplicationService cardApplicationService;
-    private final TestConsumerSeek testConsumerSeek;
+    //private final TestConsumerSeek testConsumerSeek;
 
-    public CardController(CardApplicationService cardApplicationService,
-                          TestConsumerSeek testConsumerSeek) {
+    public CardController(CardApplicationService cardApplicationService
+                          ) {
         this.cardApplicationService = cardApplicationService;
-        this.testConsumerSeek = testConsumerSeek;
+        //this.testConsumerSeek = testConsumerSeek;
     }
 
     @GetMapping("/hello")
@@ -34,7 +33,7 @@ public class CardController {
 
     @GetMapping("/testSeek")
     public String testSeek() {
-        testConsumerSeek.seekToStart();
+       // testConsumerSeek.seekToStart();
         return "Test Consumer Seek!";
     }
 

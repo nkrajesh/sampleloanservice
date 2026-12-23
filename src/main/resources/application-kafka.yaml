@@ -5,13 +5,16 @@ spring:
     url: ${DBURL:jdbc:postgresql://localhost:5432/rajdb}
     username: ${DBUSERNAME:postgres}
     password: ${DBPWD:Pa$word1}
+  rabbitmq:
+    host: localhost
+    username: guest
+    password: guest
   security:
     oauth2:
       client:
         provider:
           cognito:
             issuer-uri: https://cognito-idp.us-east-1.amazonaws.com/us-east-1_DAhQ2vOb2
-
   jpa:
     generate-ddl: false
     show-sql: true
@@ -28,3 +31,17 @@ spring:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        retries: 5
+        retry.backoff.ms: 500
+        delivery.timeout.ms: 30000
+        request.timeout.ms: 5000
+        linger.ms: 20000
+        max.block.ms: 5000
+        enable.idempotence: false
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      auto-offset-reset: earliest
+      properties:
+        spring.json.trusted.packages: "*"

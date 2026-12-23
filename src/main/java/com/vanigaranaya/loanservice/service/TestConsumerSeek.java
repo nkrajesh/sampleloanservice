@@ -4,6 +4,7 @@ import com.vanigaranaya.loanservice.dto.ApplicationRequest;
 import org.apache.kafka.common.TopicPartition;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Profile;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.listener.ConsumerSeekAware;
 import org.springframework.stereotype.Service;
@@ -15,6 +16,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
+@Profile("disabled")
 public class TestConsumerSeek implements ConsumerSeekAware {
     private static final Logger logger = LoggerFactory.getLogger(TestConsumerSeek.class);
 

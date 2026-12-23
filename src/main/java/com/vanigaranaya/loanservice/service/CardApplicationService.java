@@ -7,17 +7,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.ImmediateAcknowledgeAmqpException;
 import org.springframework.cloud.stream.function.StreamBridge;
-import org.springframework.context.annotation.Bean;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.kafka.support.SendResult;
 import org.springframework.messaging.Message;
-import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 @Service
@@ -50,10 +46,11 @@ public class CardApplicationService {
 
     @Transactional
     public void saveApplication(ApplicationRequest request, String clientId) throws Exception {
+        saveProspect(request,clientId);
         //String jweString = cryptoService.encrypt(request);
         //System.out.println("jweString:"+jweString);
         //Message<String> message = MessageBuilder.withPayload(jweString).setHeader("x-client-id",clientId).build();
-        Message<ApplicationRequest> message = MessageBuilder.withPayload(request).
+/*        Message<ApplicationRequest> message = MessageBuilder.withPayload(request).
                 setHeader("x-client-id",clientId)
                 .build();
         CompletableFuture<SendResult<String, ApplicationRequest>> sendResult = kafkaTemplate.send("loantopic", request);
@@ -64,7 +61,7 @@ public class CardApplicationService {
                 logger.info("Record successfully submitted to topic {} with key {}",
                         result.getRecordMetadata().topic(), result.getProducerRecord().key());
             }
-        });
+        });*/
         //streamBridge.send("prospect-out-0", message);
     }
 
@@ -77,7 +74,7 @@ public class CardApplicationService {
     }
 
 
-    @Bean
+    //@Bean
     public Consumer<Message<String>> prospect() {
         /*    return message -> {
             System.out.println("prorcessing messages.................");

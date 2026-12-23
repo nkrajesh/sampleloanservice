@@ -25,6 +25,11 @@ public class LookUpTypeController {
         return lookupService.findByLookuptype(lookupType);
     }
 
+    @GetMapping("/lookupValue/{lookupValue}")
+    public List<LookupValue> retrieveLookupValue(@PathVariable String lookupValue) {
+        return lookupService.findByLookupValue(lookupValue);
+    }
+
     @GetMapping("/lookupValues")
     public Map<String, List<LookupValue>> retrieveAllLookupValues() {
 
