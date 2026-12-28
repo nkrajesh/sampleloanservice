@@ -1,0 +1,11 @@
+services:
+  loansservice:
+    image: loanservice:latest
+    ports:
+      - "8081:8080"
+    environment:
+      DBURL: jdbc:postgresql://host.docker.internal:5432/rajdb
+      DBUSERNAME: postgres
+      DBPWD: Pa$$word1
+
+   

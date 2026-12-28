@@ -1,7 +1,11 @@
 to get cluster info
 
 kubectl cluster-info
-kubectl config set-context --current --namespace=raj-ns
+kubectl create namespace rajns
+kubectl config set-context --current --namespace=rajns
+kubectl config view
+kubectl config use-context docker-desktop
+kubectl config current-context
 kubectl get pods
 kubectl get pods -o wide
 kubectl describe pods -o json/yaml
@@ -67,8 +71,8 @@ just using this will gie you token.. which u use it to create secrt which can be
 aws ecr get-login-password --region us-east-1
 --------------------------
 aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin <account.id>.dkr.ecr.us-east-1.amazonaws.com
-docker tag mysimpleapp:latest 838737225963.dkr.ecr.us-east-1.amazonaws.com/mysimpleapp:latest
-docker push 838737225963.dkr.ecr.us-east-1.amazonaws.com/mysimpleapp:latest
+docker tag mysimpleapp:latest 234234.dkr.ecr.us-east-1.amazonaws.com/mysimpleapp:latest
+docker push 342423.dkr.ecr.us-east-1.amazonaws.com/mysimpleapp:latest
 docker tag mysimpleapp:latest <account.id>.dkr.ecr.us-east-1.amazonaws.com/simpleapp:latest
 docker tag simpleapp:latest <account.id>.dkr.ecr.us-east-1.amazonaws.com/rajrepo:latest
 docker push <account.id>.dkr.ecr.us-east-1.amazonaws.com/rajrepo:latest
@@ -165,10 +169,96 @@ to create resource in namespace
 -------------------------------
 kubectl create -f create-pod-labels.yaml -n raj-ns
 
-kubectl create configmap mongo-config --from-env-file=mongodb.properties
+kubectl create configmap mongo-config --from-env=mongodb.properties
 kubectl create secret generic mongo-secret --from-env-file=mongosecret.properties
 
-kubectl create secret docker-registry regcred --docker-server=localhost:5000 --docker-username=testuser --docker-password=testpassword --docker-email=nkrajesh@hotmail.com
+kubectl create secret docker-registry local-registry --docker-server=localhost:5000 --docker-username=testuser --docker-password=testpassword --docker-email=nkrajesh@hotmail.com
 
 ----
+kubectl apply -f .\k8s\metricsserver.yaml
+kubectl apply -f .\k8s\nginxingresscontroller.yaml
+kubectl create secret generic loanservice-db --from-literal=DBUSERNAME=postgres --from-literal=DBPWD='replace-me' --dry-run=client -o yaml > k8s/db-secrets.yaml
+kubectl create secret generic loanservice-db --from-literal=DBUSERNAME=postgres --from-literal=DBPWD="Pa$word1"
+kubectl get nodes
+kubectl apply -f k8s/nginxingresscontroller.yaml
+kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.15.1/deploy/static/provider/cloud/deploy.yaml
+kubectl get svc -n ingress-nginx
 
+kubectl create secret docker-registry local-registry --docker-server=localhost:5000 --docker-username=testuser --docker-password=testpassword --namespace=rajns
+kubectl create secret docker-registry local-docker-registry --docker-server=host.docker.internal:5000 --docker-username=testuser --docker-password=testpassword --namespace=rajns
+
+kubectl create secret docker-registry local-registry --docker-server=localhost:5000 --docker-username=testuser --docker-password=testpassword --namespace=rajns --dry-run=client -o yaml > k8s/local-registry-secret.yaml
+to test whether host.docker.internal works
+kubectl run alpine-ping --rm -it --restart=Never --image=alpine:3.21 -- ping -c 4 host.docker.internal
+
+to scale deployment
+-------------------
+kubectl scale deployment loanservice --replica=0 -n rajns
+docker run --rm -v "%cd%:/work" -w /work alpine:3.21 sh -c "apk add --no-cache openssl && openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout localhost.key -out localhost.crt -subj /CN=localhost -addext subjectAltName=DNS:localhost,IP:127.0.0.1"
+openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout localhost.key -out localhost.crt -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+openssl req -x5-file09 -nodes -days 365 -newkey rsa:2048 `
+  -keyout localhost.key `
+  -out localhost.crt `
+  -subj "/CN=localhost" `
+  -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+
+kubectl create secret tls loanservice-tls --cert=localhost.crt --key=localhost.key
+
+kubectl config use-context docker-desktop
+kubectl create namespace rajns  # Skip if it already exists
+kubectl config set-context --current --namespace=rajns
+
+kubectl apply -f .\k8s\metricsserver.yaml
+kubectl apply -f .\k8s\nginxingresscontroller.yaml
+kubectl rollout status deployment/loanservice -n rajns
+kubectl rollout status deployment/metrics-server -n kube-system
+kubectl wait -n ingress-nginx --for=condition=ready pod `
+  --selector=app.kubernetes.io/component=controller --timeout=120s
+
+kubectl apply -n rajns `
+  -f .\k8s\configmap.yaml `
+  -f .\k8s\service.yaml `
+  -f .\k8s\deployment.yaml `
+  -f .\k8s\hpa.yaml `
+  -f .\k8s\loanservice-ingress.yaml
+
+
+
+kubectl get pods,svc,ingress,hpa -n rajns
+kubectl top nodes
+kubectl top pods -n rajns
+
+if for some reason nginx does not work because
+of some local windows hold port 80 use portforwarding
+
+kubectl port-forward -n ingress-nginx svc/ingress-nginx-controller 8082:80
+kubectl port-forward svc/loanservice 8080:8080
+
+docker tag localhost:5000/loanservice:latest 234432.dkr.ecr.us-east-1.amazonaws.com/loanservice:latest
+docker push 24334.dkr.ecr.us-east-1.amazonaws.com/loanservice:latest
+
+aws eks update-kubeconfig --name RajEKS --region us-east-1 --profile nkrajesh30040
+
+notes on aws ingress alb
+-------------------------
+https://docs.aws.amazon.com/eks/latest/userguide/auto-configure-alb.html
+pod identity setup for secrets manager
+https://docs.aws.amazon.com/secretsmanager/latest/userguide/ascp-pod-identity-integration.html
+https://secrets-store-csi-driver.sigs.k8s.io/getting-started/usage
+https://raw.githubusercontent.com/aws/secrets-store-csi-driver-provider-aws/main/examples/ExampleSecretProviderClass-PodIdentity.yaml
+
+Verify the mount. Run 
+kubectl exec -n rajns deploy/loanservice -- ls /mnt/secrets-store. 
+The file rajeks_loanservicedb should be listed. 
+The driver replaces / in the secret name with _, unless you set an objectAlias.
+
+{
+  "secrets-store-csi-driver": {
+    "syncSecret": {
+      "enabled": true
+    }
+  }
+}
+
+change confict resoultion to overwrite
+rajloanservicecsirole to associate with podidenitty

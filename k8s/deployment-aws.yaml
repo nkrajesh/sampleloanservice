@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loanservice
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: loanservice
+  template:
+    metadata:
+      labels:
+        app: loanservice
+    spec:
+      containers:
+        - name: loanservice
+          image: 838737225963.dkr.ecr.us-east-1.amazonaws.com/loanservice
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: loanservice-config
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3                
+          env:
+            - name: DBUSERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: loanservice-db
+                  key: DBUSERNAME
+            - name: DBPWD
+              valueFrom:
+                secretKeyRef:
+                  name: loanservice-db
+                  key: DBPWD
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"

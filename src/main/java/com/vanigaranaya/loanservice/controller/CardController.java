@@ -42,6 +42,9 @@ public class CardController {
         String clientId = null;
         if (authentication != null && authentication.getPrincipal() instanceof Jwt jwt) {
             clientId = jwt.getClaimAsString("client_id");
+        } else {
+            logger.warn("Authentication principal is not of type Jwt or is null");
+            clientId = "12345678901234"; // Fallback client ID
         }
         try {
             cardApplicationService.saveApplication(request, clientId);

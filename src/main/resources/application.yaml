@@ -9,12 +9,12 @@ spring:
 #    host: localhost
 #    username: guest
 #    password: guest
-  security:
-    oauth2:
-      client:
-        provider:
-          cognito:
-            issuer-uri: https://cognito-idp.us-east-1.amazonaws.com/us-east-1_DAhQ2vOb2
+#  security:
+#    oauth2:
+#      client:
+#        provider:
+#          cognito:
+#            issuer-uri: https://cognito-idp.us-east-1.amazonaws.com/us-east-1_DAhQ2vOb2
   jpa:
     generate-ddl: false
     show-sql: true
@@ -49,3 +49,20 @@ spring:
 #      auto-offset-reset: earliest
 #      properties:
 #        spring.json.trusted.packages: "*"
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  health:
+    rabbit:
+      enabled: false
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+

@@ -17,6 +17,15 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain configure(HttpSecurity http) throws Exception {
+        return http
+        .csrf(csrf -> csrf.disable())
+        .authorizeHttpRequests(authorize -> authorize
+        .anyRequest().permitAll()
+        ).build();
+    } 
+
+/*     @Bean
+    public SecurityFilterChain configure(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests((authorize) -> authorize
                         .requestMatchers("/api/apply").hasAuthority("SCOPE_loanservice/apply")
@@ -27,7 +36,7 @@ public class SecurityConfig {
                         .jwt(Customizer.withDefaults())
                 );
         return http.build();
-    }
+    } */
 
     /*
     @Bean
@@ -49,8 +58,8 @@ public class SecurityConfig {
     }
      */
 
-    @Bean
-    public JwtDecoder jwtDecoder() {
-        return JwtDecoders.fromIssuerLocation("https://cognito-idp.us-east-1.amazonaws.com/us-east-1_DAhQ2vOb2");
-    }
+// /*     @Bean
+//     public JwtDecoder jwtDecoder() {
+//         return JwtDecoders.fromIssuerLocation("https://cognito-idp.us-east-1.amazonaws.com/us-east-1_DAhQ2vOb2");
+//     } */
 }
