@@ -1,0 +1,47 @@
+name: ARB ADR Pre-Review
+
+on:
+  pull_request:
+    paths:
+      - 'docs/adr/*.md'
+      - '!docs/adr/ADR-TEMPLATE.md'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  pre-review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Get changed ADR files
+        id: changed
+        run: |
+          FILES=$(git diff --name-only ${{ github.event.pull_request.base.sha }} ${{ github.sha }} -- 'docs/adr/*.md' ':!docs/adr/ADR-TEMPLATE.md')
+          echo "files=$FILES" >> $GITHUB_OUTPUT
+
+      - name: Set up Python
+        if: steps.changed.outputs.files != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install requests
+        if: steps.changed.outputs.files != ''
+        run: pip install requests
+
+      - name: Run ARB Pre-Review
+        if: steps.changed.outputs.files != ''
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          for file in ${{ steps.changed.outputs.files }}; do
+            python scripts/review_adr.py "$file"
+          done
