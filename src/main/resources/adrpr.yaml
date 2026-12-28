@@ -1,0 +1,43 @@
+name: ARB ADR Pre-Review
+
+on:
+  pull_request:
+    paths:
+      - 'docs/adr/*.md'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  pre-review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Find changed ADR files
+        id: changed-files
+        uses: tj-actions/changed-files@v44
+        with:
+          files: docs/adr/*.md
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Run ARB Pre-Review Script
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          for file in ${{ steps.changed-files.outputs.all_changed_files }}; do
+            python scripts/review_adr.py "$file"
+          done
