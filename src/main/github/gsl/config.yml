@@ -1,0 +1,67 @@
+# GSL automation configuration – used by .github/scripts/gsl/*.py
+# Owned by the ARB Secretariat. Changes go through PR review (see CODEOWNERS).
+
+llm:
+  model: claude-opus-5-5          # Anthropic model ID; override with env GSL_MODEL
+  effort: high                    # low | medium | high | xhigh | max; override with env GSL_EFFORT
+  max_tokens: 64000
+
+readiness:
+  needs_work_below: 60            # score < 60  -> gsl:needs-work
+  ready_for_arb_from: 80          # score >= 80 and no blockers -> gsl:ready-for-arb
+  deductions: { blocker: 25, major: 10, minor: 3, info: 0 }
+  cap_if_blocker: 59
+  cap_if_section_missing: 40
+
+labels:
+  needs-work: "gsl:needs-work"
+  ready-for-peer-review: "gsl:ready-for-peer-review"
+  ready-for-arb: "gsl:ready-for-arb"
+  manual-review: "gsl:manual-review-required"
+  domain_prefix: "domain:"
+
+# GitHub teams requested as reviewers once a PR reaches ready-for-peer-review.
+# Replace YOUR-ORG team slugs with real ones (team slug only, without the org).
+reviewers:
+  always: [arb-secretariat]
+  by_domain:
+    security: security-architecture
+    data: data-architecture
+    infrastructure: infrastructure-architecture
+    cloud: cloud-architecture
+    integration: integration-architecture
+    operations: platform-operations
+  # Domains always requested for a tier, regardless of findings
+  by_tier:
+    "1": [security]
+    "2": [security, infrastructure, data]
+  # Domains requested from front matter
+  by_front_matter:
+    data_classification:
+      confidential: [security, data]
+      restricted: [security, data]
+    hosting:
+      cloud: [cloud]
+      hybrid: [cloud, infrastructure]
+    internet_facing:
+      true: [security]
+
+# Mandatory sections of gsl-design.md. 'match' is a case-insensitive regex tested
+# against heading text with leading numbering removed.
+required_sections:
+  - { id: overview,       level: 2, match: "^system overview",            rule: OVR-01 }
+  - { id: contacts,       level: 2, match: "^key contacts",               rule: CON-01 }
+  - { id: change_history, level: 2, match: "^change history",             rule: HIS-01 }
+  - { id: approval,       level: 2, match: "^approval history",           rule: HIS-02 }
+  - { id: logical,        level: 2, match: "^logical architecture",       rule: LOG-01 }
+  - { id: physical,       level: 2, match: "^physical architecture",      rule: PHY-01 }
+  - { id: infrastructure, level: 2, match: "^infrastructure",             rule: INF-01 }
+  - { id: security,       level: 2, match: "^cyber security",             rule: SEC-01 }
+  - { id: nfr,            level: 2, match: "^non-functional",             rule: NFR-01 }
+  - { id: availability,   level: 3, match: "^availability",               rule: AVL-01 }
+  - { id: performance,    level: 3, match: "^performance",                rule: PRF-01 }
+  - { id: capacity,       level: 3, match: "^capacity",                   rule: CAP-01 }
+  - { id: adr,            level: 2, match: "^architecture decision",      rule: ADR-01 }
+
+# Sections that must contain at least one diagram (mermaid/plantuml block or link to diagrams/)
+diagram_sections: [logical, physical]
