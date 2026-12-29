@@ -1,0 +1,29 @@
+# CODEOWNERS – who must approve changes to each part of the GSL repository.
+# Replace YOUR-ORG and team names with real GitHub teams.
+# Later rules override earlier ones for the same path.
+#
+# Note: CODEOWNERS works on file paths, not on sections inside a file. Domain architects
+# (security, data, infrastructure, ...) are requested on initiative PRs automatically by the
+# GSL workflow, based on tier, front matter and findings (see .github/gsl/config.yml).
+
+# Default: ARB Secretariat
+*                                   @YOUR-ORG/arb-secretariat
+
+# Initiative design documents – Secretariat is always a reviewer;
+# domain reviewers are added by the GSL bot.
+/initiatives/                       @YOUR-ORG/arb-secretariat
+
+# Decision records and minutes – only the Secretariat / ARB Chair may approve
+/initiatives/**/decision-record.md  @YOUR-ORG/arb-secretariat @YOUR-ORG/arb-chairs
+/initiatives/**/minutes/            @YOUR-ORG/arb-secretariat
+
+# Process, templates, review rules and schemas – changing these changes governance
+/docs/                              @YOUR-ORG/arb-secretariat @YOUR-ORG/enterprise-architecture
+/templates/                         @YOUR-ORG/arb-secretariat @YOUR-ORG/enterprise-architecture
+/skills/                            @YOUR-ORG/arb-secretariat @YOUR-ORG/enterprise-architecture
+/schemas/                           @YOUR-ORG/arb-secretariat
+/policies/                          @YOUR-ORG/arb-secretariat @YOUR-ORG/security-architecture
+
+# Automation – changes need Secretariat + platform engineering
+/.github/                           @YOUR-ORG/arb-secretariat @YOUR-ORG/platform-engineering
+/.github/CODEOWNERS                 @YOUR-ORG/arb-secretariat @YOUR-ORG/arb-chairs
