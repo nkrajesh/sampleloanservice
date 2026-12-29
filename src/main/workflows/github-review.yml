@@ -1,0 +1,198 @@
+# GSL automated review
+# Runs deterministic checks + LLM review on every PR, and again when someone comments
+# "/gsl recheck". Results: PR summary comment, inline comments, labels, reviewer requests,
+# JIRA comment, Teams card, and the commit status "gsl/readiness-gate".
+#
+# Make "gsl/readiness-gate" a required status check in branch protection for main.
+#
+# Secrets:
+#   ANTHROPIC_API_KEY    (required)  LLM review
+#   GSL_REVIEWER_TOKEN   (optional)  GitHub App / bot token that can request team reviewers
+#   JIRA_BASE_URL, JIRA_USER_EMAIL, JIRA_API_TOKEN (optional)  JIRA updates
+#   TEAMS_WEBHOOK_URL    (optional)  Teams Workflows incoming webhook
+# Variables (optional): GSL_MODEL, GSL_EFFORT, JIRA_READINESS_FIELD_ID
+
+name: GSL Review
+
+on:
+  # No "paths" filter on purpose: the required status check must report on every PR.
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  statuses: write
+
+concurrency:
+  group: gsl-review-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  gsl-review:
+    name: gsl-review
+    # Comment trigger: only "/gsl recheck" on a PR, from a repo member/collaborator.
+    if: >
+      github.event_name == 'pull_request' ||
+      (github.event.issue.pull_request &&
+       startsWith(github.event.comment.body, '/gsl recheck') &&
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
+      PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+    steps:
+      - name: Acknowledge /gsl recheck
+        if: github.event_name == 'issue_comment'
+        run: |
+          gh api -X POST "repos/${{ github.repository }}/issues/comments/${{ github.event.comment.id }}/reactions" \
+            -f content=eyes >/dev/null
+
+      - name: Resolve PR context
+        id: ctx
+        run: |
+          gh pr view "$PR_NUMBER" --repo "${{ github.repository }}" \
+            --json headRefOid,baseRefOid,headRefName,title > pr.json
+          {
+            echo "head_sha=$(jq -r .headRefOid pr.json)"
+            echo "base_sha=$(jq -r .baseRefOid pr.json)"
+            echo "head_ref=$(jq -r .headRefName pr.json)"
+          } >> "$GITHUB_OUTPUT"
+          # Title may contain shell-sensitive characters – pass via file
+          jq -r .title pr.json > pr_title.txt
+          gh pr diff "$PR_NUMBER" --repo "${{ github.repository }}" --name-only > changed.txt
+          echo "Changed files:"; cat changed.txt
+
+      # Scripts, rules and schemas come from the DEFAULT branch, never from the PR,
+      # so a PR cannot change the reviewer or read secrets by editing the scripts.
+      - name: Checkout review tooling (default branch)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: base
+          persist-credentials: false
+
+      - name: Checkout PR content
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.ctx.outputs.head_sha }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: base/.github/scripts/gsl/requirements.txt
+
+      - name: Install Python dependencies
+        run: pip install -r base/.github/scripts/gsl/requirements.txt
+
+      - name: Secrets scan
+        id: secrets
+        continue-on-error: true
+        uses: trufflesecurity/trufflehog@main   # pin to a release SHA in production
+        with:
+          path: ./pr
+          base: ${{ steps.ctx.outputs.base_sha }}
+          head: ${{ steps.ctx.outputs.head_sha }}
+          extra_args: --results=verified,unknown
+
+      - name: Set up Node (Mermaid CLI)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Mermaid CLI
+        run: npm install -g @mermaid-js/mermaid-cli@11
+
+      - name: Markdown lint (non-blocking)
+        continue-on-error: true
+        uses: DavidAnson/markdownlint-cli2-action@v20
+        with:
+          globs: pr/initiatives/**/*.md
+
+      - name: Link check (non-blocking)
+        continue-on-error: true
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --no-progress 'pr/initiatives/**/*.md'
+          fail: false
+
+      - name: Deterministic checks
+        id: det
+        working-directory: base/.github/scripts/gsl
+        run: |
+          python check_doc.py \
+            --base-dir "$GITHUB_WORKSPACE/base" \
+            --pr-dir "$GITHUB_WORKSPACE/pr" \
+            --changed-files "$GITHUB_WORKSPACE/changed.txt" \
+            --head-ref "${{ steps.ctx.outputs.head_ref }}" \
+            --pr-title "$(cat "$GITHUB_WORKSPACE/pr_title.txt")" \
+            --secrets-outcome "${{ steps.secrets.outcome }}" \
+            --out "$GITHUB_WORKSPACE/out/deterministic.json"
+
+      - name: Fetch previous review
+        if: steps.det.outputs.has_doc == 'true'
+        working-directory: base/.github/scripts/gsl
+        env:
+          HEAD_SHA: ${{ steps.ctx.outputs.head_sha }}
+        run: python post_results.py fetch-previous --out "$GITHUB_WORKSPACE/out/previous.json"
+
+      - name: LLM review
+        working-directory: base/.github/scripts/gsl
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GSL_MODEL: ${{ vars.GSL_MODEL }}
+          GSL_EFFORT: ${{ vars.GSL_EFFORT }}
+        run: |
+          # Empty repo variables must not override config.yml defaults
+          [ -z "$GSL_MODEL" ] && unset GSL_MODEL
+          [ -z "$GSL_EFFORT" ] && unset GSL_EFFORT
+          python llm_review.py \
+            --base-dir "$GITHUB_WORKSPACE/base" \
+            --pr-dir "$GITHUB_WORKSPACE/pr" \
+            --deterministic "$GITHUB_WORKSPACE/out/deterministic.json" \
+            --previous "$GITHUB_WORKSPACE/out/previous.json" \
+            --out "$GITHUB_WORKSPACE/out/llm.json"
+
+      - name: Publish results (PR, labels, JIRA, Teams)
+        if: steps.det.outputs.has_doc == 'true'
+        working-directory: base/.github/scripts/gsl
+        env:
+          HEAD_SHA: ${{ steps.ctx.outputs.head_sha }}
+          GSL_REVIEWER_TOKEN: ${{ secrets.GSL_REVIEWER_TOKEN }}
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+          JIRA_USER_EMAIL: ${{ secrets.JIRA_USER_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          JIRA_READINESS_FIELD_ID: ${{ vars.JIRA_READINESS_FIELD_ID }}
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+        run: |
+          python post_results.py publish \
+            --base-dir "$GITHUB_WORKSPACE/base" \
+            --deterministic "$GITHUB_WORKSPACE/out/deterministic.json" \
+            --llm "$GITHUB_WORKSPACE/out/llm.json"
+
+      - name: Upload review artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gsl-review-${{ env.PR_NUMBER }}-${{ github.run_attempt }}
+          path: out/
+          retention-days: 90
+
+      - name: Readiness gate
+        working-directory: base/.github/scripts/gsl
+        env:
+          HEAD_SHA: ${{ steps.ctx.outputs.head_sha }}
+        run: |
+          python post_results.py gate \
+            --deterministic "$GITHUB_WORKSPACE/out/deterministic.json" \
+            --llm "$GITHUB_WORKSPACE/out/llm.json"
