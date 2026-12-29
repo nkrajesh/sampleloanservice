@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.internal/arbprocess/schemas/llm-review-output.schema.json",
+  "title": "GSL LLM Review Output",
+  "description": "Structured output returned by the LLM reviewer. Must stay in sync with section 9 of skills/gsl-review/SKILL.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "arb_id",
+    "rules_version",
+    "tier",
+    "readiness_score",
+    "band",
+    "summary",
+    "section_status",
+    "findings",
+    "resolved_findings",
+    "moscow_suggestions",
+    "questions_for_arb",
+    "strengths"
+  ],
+  "properties": {
+    "arb_id": { "type": "string", "pattern": "^ARB-[0-9]+$" },
+    "rules_version": { "type": "string" },
+    "tier": { "type": "integer", "enum": [0, 1, 2] },
+    "readiness_score": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "band": { "type": "string", "enum": ["needs-work", "ready-for-peer-review", "ready-for-arb"] },
+    "summary": { "type": "string", "maxLength": 600 },
+    "section_status": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "enum": ["complete", "partial", "missing", "not-applicable"]
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "rule_id", "section", "severity", "issue", "evidence", "recommendation", "domain"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^F-[0-9]{3}$" },
+          "rule_id": { "type": "string", "pattern": "^[A-Z]{2,3}-[0-9]{2}$" },
+          "section": { "type": "string" },
+          "line_hint": { "type": ["integer", "null"], "minimum": 1 },
+          "severity": { "type": "string", "enum": ["blocker", "major", "minor", "info"] },
+          "issue": { "type": "string", "maxLength": 300 },
+          "evidence": { "type": "string", "maxLength": 200 },
+          "recommendation": { "type": "string", "maxLength": 400 },
+          "domain": {
+            "type": "string",
+            "enum": ["general", "security", "data", "infrastructure", "integration", "cloud", "operations"]
+          }
+        }
+      }
+    },
+    "resolved_findings": {
+      "type": "array",
+      "items": { "type": "string", "description": "rule_id of findings from previous_review that are now resolved" }
+    },
+    "moscow_suggestions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["must", "should", "could", "wont"],
+      "properties": {
+        "must": { "type": "array", "items": { "type": "string" } },
+        "should": { "type": "array", "items": { "type": "string" } },
+        "could": { "type": "array", "items": { "type": "string" } },
+        "wont": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "questions_for_arb": { "type": "array", "items": { "type": "string" }, "maxItems": 8 },
+    "strengths": { "type": "array", "items": { "type": "string" }, "maxItems": 5 }
+  }
+}
